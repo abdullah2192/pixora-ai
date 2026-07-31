@@ -1,0 +1,8 @@
+# Raw source videos are too large for GitHub (some exceed the 100MB per-file
+# limit, folder totals 6GB+). Thumbnails/images in the same tree are tracked
+# normally. Videos get hosted on YouTube (unlisted) and embedded via
+# data-youtube-id on each .pf-card instead.
+*.mp4
+*.MP4
+*.mov
+*.MOV
