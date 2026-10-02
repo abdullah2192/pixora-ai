@@ -361,17 +361,17 @@ footer .ph-box{width:24px;height:24px;border-radius:6px;}
 <!-- ============ PORTFOLIO CATEGORIES ============ -->
 <main class="container">
   <div class="main-tiles reveal" id="mainTiles">
-    <a class="main-tile" href="#" data-panel="panel-ai-video">
+    <a class="main-tile" href="#ai-video" data-panel="panel-ai-video">
       <div class="ph-box"><img class="ph-img" loading="lazy" decoding="async" src="assets/portfolio-video-2.jpg" alt="AI Video" data-label="AI VIDEO" onerror="imgFallback(this)"></div>
       <h3>AI Video</h3>
       <p>AI Avatar, Real Estate, Ecommerce &amp; more</p>
     </a>
-    <a class="main-tile" href="#" data-panel="panel-ai-image">
+    <a class="main-tile" href="#ai-image" data-panel="panel-ai-image">
       <div class="ph-box"><img class="ph-img" loading="lazy" decoding="async" src="assets/portfolio/ai-image/The%20Alchemist%20-%2001.png" alt="AI Image" data-label="AI IMAGE" onerror="imgFallback(this)"></div>
       <h3>AI Image</h3>
       <p>Thumbnails, Product Photos, Book Covers &amp; more</p>
     </a>
-    <a class="main-tile" href="#" data-panel="panel-graphics">
+    <a class="main-tile" href="#graphics" data-panel="panel-graphics">
       <div class="ph-box"><img class="ph-img" loading="lazy" decoding="async" src="assets/portfolio/graphics/brand%20kit/kit%201.jpeg" alt="Graphics" data-label="GRAPHICS" onerror="imgFallback(this)"></div>
       <h3>Graphics</h3>
       <p>Logos, Banners, UI/UX &amp; more</p>
@@ -1811,15 +1811,48 @@ document.addEventListener('DOMContentLoaded', function(){
   /* Main category tiles (landing view): clicking one opens that group's panel,
      always starting fresh at its own category-tile grid. */
   var mainTiles = document.getElementById('mainTiles');
+
+  /* ===== Shareable deep links =====
+     Each panel and each sub-category gets its own URL hash, e.g.
+     portfolio.html#ai-video or portfolio.html#ai-video/ecommerce-product.
+     That hash is pushed into the address bar on every navigation so the
+     current view's link can be copied straight from the browser, and the
+     same hash is read back on page load (or on browser back/forward) to
+     jump straight to that sub-category instead of the generic panel. */
+  function panelSlug(panel){ return panel.id.replace(/^panel-/, ''); }
+  function setHash(hash){
+    history.pushState(null, '', hash ? ('#' + hash) : (location.pathname + location.search));
+  }
+  function showPanel(panel, cat, smooth){
+    mainTiles.hidden = true;
+    document.querySelectorAll('.portfolio-panel').forEach(function(p){ p.classList.remove('active'); });
+    resetToTiles(panel);
+    panel.classList.add('active');
+    if (cat){
+      var detail = panel.querySelector('.category-detail[data-cat="' + cat + '"]');
+      if (detail){
+        panel.querySelector('.category-tiles').hidden = true;
+        panel.querySelectorAll('.category-detail').forEach(function(d){ d.hidden = (d !== detail); });
+      }
+    }
+    panel.scrollIntoView({behavior: smooth ? 'smooth' : 'auto', block:'start'});
+  }
+  function applyHashRoute(){
+    var hash = location.hash.replace(/^#/, '');
+    if (!hash) return false;
+    var parts = hash.split('/');
+    var panel = document.getElementById('panel-' + parts[0]);
+    if (!panel) return false;
+    showPanel(panel, parts[1], false);
+    return true;
+  }
+
   document.querySelectorAll('.main-tile').forEach(function(tile){
     tile.addEventListener('click', function(e){
       e.preventDefault();
       var target = document.getElementById(tile.getAttribute('data-panel'));
-      mainTiles.hidden = true;
-      document.querySelectorAll('.portfolio-panel').forEach(function(p){ p.classList.remove('active'); });
-      resetToTiles(target);
-      target.classList.add('active');
-      target.scrollIntoView({behavior:'smooth', block:'start'});
+      showPanel(target, null, true);
+      setHash(panelSlug(target));
     });
   });
 
@@ -1829,6 +1862,7 @@ document.addEventListener('DOMContentLoaded', function(){
       btn.closest('.portfolio-panel').classList.remove('active');
       mainTiles.hidden = false;
       mainTiles.scrollIntoView({behavior:'smooth', block:'start'});
+      setHash('');
     });
   });
 
@@ -1843,13 +1877,21 @@ document.addEventListener('DOMContentLoaded', function(){
         d.hidden = (d.getAttribute('data-cat') !== cat);
       });
       panel.scrollIntoView({behavior:'smooth', block:'start'});
+      setHash(panelSlug(panel) + '/' + cat);
     });
   });
   document.querySelectorAll('.back-btn:not(.back-to-main)').forEach(function(btn){
     btn.addEventListener('click', function(){
-      resetToTiles(btn.closest('.portfolio-panel'));
+      var panel = btn.closest('.portfolio-panel');
+      resetToTiles(panel);
+      setHash(panelSlug(panel));
     });
   });
+
+  /* Jump straight to the right sub-category on direct link load, and
+     support the browser's back/forward buttons across views. */
+  applyHashRoute();
+  window.addEventListener('popstate', applyHashRoute);
 
   /* Lightbox: video plays inline if a real file exists, otherwise falls back
      to a labeled placeholder (same pattern as imgFallback). Images enlarge. */
